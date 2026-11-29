@@ -10,9 +10,13 @@ module tb_rca;
     wire [WIDTH-1:0] sum;
     wire             cout;
 
+`ifdef GLS
+    ripple_carry_adder uut (
+`else
     ripple_carry_adder #(
         .WIDTH(WIDTH)
     ) uut (
+`endif
         .a    (a),
         .b    (b),
         .cin  (cin),
