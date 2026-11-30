@@ -14,3 +14,4 @@ End-to-end digital logic, RTL design, synthesis, and gate-level verification por
 - `cpu_datapath/` — Single-Cycle RISC Execution Datapath (4×4 Dual-Read Register File + ALU + Write-Back Mux, hierarchical synthesis & GLS)
 - `risc_cpu/` — Autonomous Programmable 4-Bit RISC CPU (12-bit ISA, PC + 8×12 ROM + Control Unit + Datapath, loop/branch RTL & GLS sign-off)
 - `risc_cpu_v2/` — 16-Bit Load-Store RISC CPU (PC + 16×16 ROM + Control Unit + ALU + RegFile + 8×4 Data RAM, `LW`/`SW` RTL & GLS sign-off)
+- `risc_cpu_pipelined/` — 3-Stage Pipelined RISC CPU (`IF` $\rightarrow$ `ID/EX` $\rightarrow$ `WB`, EX/WB data forwarding, branch flushing, RTL & GLS sign-off)
