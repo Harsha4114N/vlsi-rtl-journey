@@ -11,3 +11,4 @@ Hands-on digital logic and RTL design projects built in Verilog, verified with I
 - `sequential_basics/` — D Flip-Flop with Synchronous Reset/Enable & 4-Bit Up/Down Counter with Parallel Load (RTL/GLS verification & sequential mapping)
 - `fsm/` — Overlapping `1011` Sequence Detectors (Moore vs. Mealy 2-Block FSMs, task-based clocked RTL/GLS verification, & one-hot CMOS mapping)
 - `alu/` — Parameterized N-Bit ALU (8 opcodes, `C/V/Z/N` flags, 2,048-vector RTL/GLS verification, & critical path analysis)
+- `cpu_datapath/` — Single-Cycle RISC Execution Datapath (4×4 Dual-Read Register File + ALU + Write-Back Mux, hierarchical synthesis & GLS)
