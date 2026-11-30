@@ -1,7 +1,9 @@
 # VLSI RTL Design & Verification Journey
 
-Hands-on digital logic and RTL design projects built in Verilog, verified with Icarus Verilog and GTKWave, and synthesized with Yosys.
+Hands-on digital logic and RTL design projects built in Verilog, verified with Icarus Verilog and GTKWave, and synthesized/mapped with Yosys.
 
-## Projects
+## Projects & Libraries
+- `libs/` — Educational CMOS standard-cell Liberty (`cmos_cells.lib`) and Verilog behavioral (`cmos_cells.v`) models
 - `full_adder/` — 1-bit Full Adder (Dataflow RTL & testbench)
-- `ripple_carry_adder/` — Parameterized N-bit Ripple Carry Adder (512-vector exhaustive verification & Yosys netlist)
+- `ripple_carry_adder/` — Parameterized N-bit Ripple Carry Adder (512-vector RTL/GLS verification, Yosys mapping, & `ltp` critical path analysis)
+- `multiplexer/` — 2:1 and 4:1 Multiplexers (Behavioral `always @(*)` RTL, 72-vector RTL/GLS verification, & CMOS gate mapping)
