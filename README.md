@@ -1,6 +1,6 @@
 # VLSI RTL Design & Verification Journey
 
-Hands-on digital logic and RTL design projects built in Verilog, verified with Icarus Verilog and GTKWave, and synthesized/mapped with Yosys.
+End-to-end digital logic, RTL design, synthesis, and gate-level verification portfolio built in Verilog, verified with Icarus Verilog and GTKWave, and technology-mapped with Yosys against an educational CMOS standard-cell library.
 
 ## Projects & Libraries
 - `libs/` — Educational CMOS standard-cell Liberty (`cmos_cells.lib`) and Verilog behavioral (`cmos_cells.v`) models
@@ -12,3 +12,4 @@ Hands-on digital logic and RTL design projects built in Verilog, verified with I
 - `fsm/` — Overlapping `1011` Sequence Detectors (Moore vs. Mealy 2-Block FSMs, task-based clocked RTL/GLS verification, & one-hot CMOS mapping)
 - `alu/` — Parameterized N-Bit ALU (8 opcodes, `C/V/Z/N` flags, 2,048-vector RTL/GLS verification, & critical path analysis)
 - `cpu_datapath/` — Single-Cycle RISC Execution Datapath (4×4 Dual-Read Register File + ALU + Write-Back Mux, hierarchical synthesis & GLS)
+- `risc_cpu/` — Autonomous Programmable 4-Bit RISC CPU (PC + 8×12 ROM + Control Unit + Datapath, loop/branch program RTL & GLS sign-off)
