@@ -7,3 +7,4 @@ Hands-on digital logic and RTL design projects built in Verilog, verified with I
 - `full_adder/` — 1-bit Full Adder (Dataflow RTL & testbench)
 - `ripple_carry_adder/` — Parameterized N-bit Ripple Carry Adder (512-vector RTL/GLS verification, Yosys mapping, & `ltp` critical path analysis)
 - `multiplexer/` — 2:1 and 4:1 Multiplexers (Behavioral `always @(*)` RTL, 72-vector RTL/GLS verification, & CMOS gate mapping)
+- `decoder_encoder/` — 2:4 Decoder with Enable & 4:2 Priority Encoder (`casez` RTL, 24-vector RTL/GLS verification, & CMOS gate mapping)
