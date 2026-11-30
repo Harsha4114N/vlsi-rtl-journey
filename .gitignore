@@ -4,3 +4,4 @@
 # GTKWave waveform dumps
 *.vcd
 physical_design/runs/
+physical_design_soc/runs/

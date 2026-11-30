@@ -1,6 +1,6 @@
 # VLSI RTL-to-GDSII Design & Verification Portfolio
 
-Complete front-end to back-end digital VLSI portfolio progressing from combinational and sequential building blocks to a **3-Stage Pipelined 16-Bit Load-Store RISC Processor** taken all the way through **RTL-to-GDSII physical layout on SkyWater 130nm (`sky130_fd_sc_hd`)**.
+Complete front-end to back-end digital VLSI portfolio progressing from combinational and sequential logic primitives to a **3-Stage Pipelined RISC Processor** and an **8-Bit Memory-Mapped UART System-on-Chip (`soc_top`)** taped out to DRC/LVS-clean **GDSII layouts on SkyWater 130nm (`sky130_fd_sc_hd`)**.
 
 ## Repository Structure
 1. `libs/` — Educational CMOS standard-cell Liberty (`cmos_cells.lib`) and Verilog behavioral (`cmos_cells.v`) models
@@ -15,4 +15,6 @@ Complete front-end to back-end digital VLSI portfolio progressing from combinati
 10. `risc_cpu/` — Autonomous Programmable 4-Bit RISC CPU (12-bit ISA, PC + 8×12 ROM + Control Unit + Datapath, loop/branch RTL & GLS sign-off)
 11. `risc_cpu_v2/` — 16-Bit Load-Store RISC CPU (PC + 16×16 ROM + Control Unit + ALU + RegFile + 8×4 Data RAM, `LW`/`SW` RTL & GLS sign-off)
 12. `risc_cpu_pipelined/` — 3-Stage Pipelined RISC CPU (`IF` $\rightarrow$ `ID/EX` $\rightarrow$ `WB`, EX/WB data forwarding, branch flushing, RTL & GLS sign-off)
-13. `physical_design/` — SkyWater 130nm RTL-to-GDSII Tape-Out (`OpenLane 2`, `100 MHz` timing closure, DRC/LVS/Antenna sign-off, & `cpu_top_pipe.gds`)
+13. `physical_design/` — SkyWater 130nm RTL-to-GDSII Tape-Out (`cpu_top_pipe` at `100 MHz`, post-route SkyWater netlist sim, SDF extraction, & `cpu_top_pipe.gds`)
+14. `risc_soc_uart/` — 8-Bit Memory-Mapped UART RISC SoC (`soc_top`, 8N1 UART TX peripheral, polling firmware transmitting `"OK!\n"`, RTL & GLS sign-off)
+15. `physical_design_soc/` — Multi-Corner Clean SkyWater 130nm RTL-to-GDSII Tape-Out (`soc_top`, `1,295` stdcells, 0 setup/hold/DRC/LVS violations, & `soc_top.gds`)

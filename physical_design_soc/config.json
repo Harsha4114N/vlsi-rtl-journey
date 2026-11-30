@@ -1,0 +1,9 @@
+{
+    "DESIGN_NAME": "soc_top",
+    "VERILOG_FILES": "dir::src/*.v",
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 12.0,
+    "FP_CORE_UTIL": 45,
+    "PL_TARGET_DENSITY": 0.55,
+    "RT_MAX_LAYER": "met4"
+}
