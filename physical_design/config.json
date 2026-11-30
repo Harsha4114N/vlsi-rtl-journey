@@ -1,0 +1,9 @@
+{
+    "DESIGN_NAME": "cpu_top_pipe",
+    "VERILOG_FILES": "dir::src/*.v",
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 10.0,
+    "FP_CORE_UTIL": 45,
+    "PL_TARGET_DENSITY": 0.55,
+    "RT_MAX_LAYER": "met4"
+}
