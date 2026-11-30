@@ -9,3 +9,4 @@ Hands-on digital logic and RTL design projects built in Verilog, verified with I
 - `multiplexer/` — 2:1 and 4:1 Multiplexers (Behavioral `always @(*)` RTL, 72-vector RTL/GLS verification, & CMOS gate mapping)
 - `decoder_encoder/` — 2:4 Decoder with Enable & 4:2 Priority Encoder (`casez` RTL, 24-vector RTL/GLS verification, & CMOS gate mapping)
 - `sequential_basics/` — D Flip-Flop with Synchronous Reset/Enable & 4-Bit Up/Down Counter with Parallel Load (RTL/GLS verification & sequential mapping)
+- `fsm/` — Overlapping `1011` Sequence Detector (2-Block Moore FSM, task-based clocked verification, & one-hot CMOS mapping)
