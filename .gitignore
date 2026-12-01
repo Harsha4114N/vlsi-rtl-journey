@@ -5,3 +5,4 @@
 *.vcd
 physical_design/runs/
 physical_design_soc/runs/
+physical_design_rv32i/runs/
