@@ -109,7 +109,6 @@ module tb_rv32_soc;
         while (!halted && cycles < 1500) begin
             @(negedge clk);
             cycles = cycles + 1;
-            // Assert external hardware IRQ at cycle 350 (after Timer IRQ completes)
             if (cycles == 350) begin
                 $display("[TB @ %0t ns] Asserting external hardware interrupt (ext_irq=1)", $time);
                 ext_irq = 1'b1;
@@ -121,9 +120,12 @@ module tb_rv32_soc;
             $finish;
         end
 
-        if (slave_rx_cmd !== 8'h9F || uut.u_dmem.mem[0] !== 32'h0000_003C) begin
-            $display("ERROR: SPI transaction mismatch (cmd=0x%02h, DMEM[0]=0x%08h)",
-                     slave_rx_cmd, uut.u_dmem.mem[0]);
+        // Advance 1 cycle so final LW in MEM commits to WB
+        @(negedge clk);
+
+        if (slave_rx_cmd !== 8'h9F || wb_data !== 32'h0000_003C) begin
+            $display("ERROR: SPI/DMEM readback mismatch (cmd=0x%02h, wb_data=0x%08h)",
+                     slave_rx_cmd, wb_data);
             $finish;
         end
 
@@ -132,7 +134,7 @@ module tb_rv32_soc;
             $finish;
         end
 
-        $display("SUCCESS: 32-Bit RV32I SoC completed SPI (0x9F->0x3C), Timer IRQ ('T'), External IRQ ('E'), and MRET in %0d cycles!",
+        $display("SUCCESS: 4-Stage RV32I SoC passed SPI (0x9F->0x3C), Timer IRQ ('T'), External IRQ ('E'), and MRET in %0d cycles!",
                  cycles);
         $finish;
     end

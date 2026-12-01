@@ -30,7 +30,8 @@ module rv32_imem (
             6'd17: instr = 32'h02C2_A023; // 0x44: SW    x12, 32(x5)      (TIMER_CMP <= 200)
             6'd18: instr = 32'h0020_0693; // 0x48: ADDI  x13, x0, 2       (target IRQ count = 2)
             6'd19: instr = 32'h00D7_1063; // 0x4C: BNE   x14, x13, 0      (wait until x14 == 2)
-            6'd20: instr = 32'h0010_0073; // 0x50: EBREAK                 (HALT)
+            6'd20: instr = 32'h0000_2583; // 0x50: LW    x11, 0(x0)       (x11 <= DMEM[0] = 0x3C)
+            6'd21: instr = 32'h0010_0073; // 0x54: EBREAK                 (HALT)
 
             // 4. Trap Handler / ISR @ mtvec = 0x80 (word 32)
             6'd32: instr = 32'h3420_27F3; // 0x80: CSRRS x15, mcause, x0

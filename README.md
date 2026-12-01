@@ -1,6 +1,6 @@
 # VLSI RTL-to-GDSII Design & Verification Portfolio
 
-Complete front-end to back-end digital VLSI portfolio progressing from single-bit Boolean primitives to a **32-Bit RISC-V RV32I Microcontroller SoC** with **UART, SPI Master, Hardware Timer, and Machine-Mode CSR Interrupts** taken through **RTL-to-GDSII physical layout on SkyWater 130nm (`sky130_fd_sc_hd`)**.
+Complete front-end to back-end digital VLSI portfolio progressing from single-bit Boolean primitives to a **4-Stage Pipelined 32-Bit RISC-V RV32I Microcontroller SoC** with **UART, SPI Master, Hardware Timer, and Machine-Mode CSR Interrupts** taped out to a **zero-violation DRC/LVS/Antenna/STA GDSII layout on SkyWater 130nm (`sky130_fd_sc_hd`)**.
 
 ## Repository Structure
 1. `libs/` — Educational CMOS standard-cell Liberty (`cmos_cells.lib`) and Verilog behavioral (`cmos_cells.v`) models
@@ -18,5 +18,5 @@ Complete front-end to back-end digital VLSI portfolio progressing from single-bi
 13. `physical_design/` — SkyWater 130nm RTL-to-GDSII Tape-Out (`cpu_top_pipe` at `100 MHz`, post-route SkyWater netlist sim, SDF extraction, & `cpu_top_pipe.gds`)
 14. `risc_soc_uart/` — 8-Bit Memory-Mapped UART RISC SoC (`soc_top`, 8N1 UART TX peripheral, polling firmware transmitting `"OK!\n"`, RTL & GLS sign-off)
 15. `physical_design_soc/` — Multi-Corner Clean SkyWater 130nm RTL-to-GDSII Tape-Out (`soc_top`, `1,295` stdcells, 0 setup/hold/DRC/LVS violations, & `soc_top.gds`)
-16. `rv32i_soc/` — 32-Bit RV32I Microcontroller SoC (`rv32_soc_top`, full RV32I ISA, SPI Master, Timer, Machine CSR Interrupts, UART, RTL & GLS sign-off)
-17. `physical_design_rv32i/` — SkyWater 130nm RTL-to-GDSII Tape-Out (`rv32_soc_top`, `0.287 mm²` die, `28,077` stdcells, DRC & LVS clean GDSII)
+16. `rv32i_soc/` — 4-Stage Pipelined 32-Bit RV32I Microcontroller SoC (`rv32_soc_top`, full RV32I ISA, dual-stage forwarding, load-use stalling, SPI Master, Timer, Machine CSR Interrupts, UART, RTL & GLS sign-off)
+17. `physical_design_rv32i/` — Zero-Violation SkyWater 130nm RTL-to-GDSII Tape-Out (`rv32_soc_top`, `0.306 mm²` die, `29,130` stdcells, 0 DRC/LVS/Antenna/Setup/Hold violations)

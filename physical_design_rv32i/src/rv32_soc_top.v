@@ -32,25 +32,28 @@ module rv32_soc_top (
     wire        irq_pending = mstatus_mie && ((mie_meie && ext_irq) || (mie_mtie && timer_irq));
 
     // =========================================================================
-    // STAGE 1: INSTRUCTION FETCH (IF)
+    // FORWARD DECLARATIONS FOR PIPELINE CONTROL & FORWARDING
     // =========================================================================
-    wire [31:0] if_instr;
+    reg         id_ex_valid;
     wire        ex_pc_redirect;
     wire [31:0] ex_redirect_target;
     wire        ex_halted;
     wire        ex_is_csr;
     wire        ex_is_mret;
-    reg         id_ex_valid;
-
-    // Sample interrupts cleanly on any valid non-CSR, non-redirect, non-halted instruction
-    wire        take_trap = irq_pending && id_ex_valid && !ex_halted && !ex_is_csr && !ex_is_mret;
+    wire        load_use_stall;
+    wire        take_trap;
 
     assign halted = ex_halted;
+
+    // =========================================================================
+    // STAGE 1: INSTRUCTION FETCH (IF)
+    // =========================================================================
+    wire [31:0] if_instr;
 
     always @(posedge clk) begin
         if (!rst_n)
             pc <= 32'h0000_0000;
-        else if (!ex_halted) begin
+        else if (!ex_halted && !load_use_stall) begin
             if (take_trap)
                 pc <= {mtvec[31:2], 2'b00};
             else if (ex_is_mret)
@@ -78,7 +81,7 @@ module rv32_soc_top (
             id_ex_instr <= 32'h0000_0013;
             id_ex_pc    <= 32'h0000_0000;
             id_ex_valid <= 1'b0;
-        end else if (!ex_halted) begin
+        end else if (!ex_halted && !load_use_stall) begin
             if (take_trap || ex_is_mret || ex_pc_redirect) begin
                 id_ex_instr <= 32'h0000_0013;
                 id_ex_pc    <= 32'h0000_0000;
@@ -92,7 +95,7 @@ module rv32_soc_top (
     end
 
     // =========================================================================
-    // STAGE 2: RV32I DECODE, FORWARDING, ALU, CSR & MMIO BUS (ID/EX)
+    // STAGE 2: DECODE, DUAL-STAGE FORWARDING, ALU, BRANCH/JUMP & CSR (ID/EX)
     // =========================================================================
     wire        raw_reg_write_en;
     wire        raw_mem_write_en;
@@ -131,14 +134,39 @@ module rv32_soc_top (
     wire [2:0]  ex_funct3     = id_ex_instr[14:12];
     wire [11:0] ex_csr_addr   = id_ex_instr[31:20];
 
-    wire ex_reg_write_en = id_ex_valid && raw_reg_write_en && !take_trap;
-    wire ex_mem_write_en = id_ex_valid && raw_mem_write_en && !take_trap;
-    wire ex_is_branch    = id_ex_valid && raw_is_branch;
-    wire ex_is_jal       = id_ex_valid && raw_is_jal;
-    wire ex_is_jalr      = id_ex_valid && raw_is_jalr;
-    assign ex_is_csr     = id_ex_valid && raw_is_csr;
-    assign ex_is_mret    = id_ex_valid && raw_is_mret;
-    assign ex_halted     = id_ex_valid && raw_halted;
+    // MEM & WB Pipeline Register Signals for Forwarding and Load-Use Detection
+    reg         mem_reg_write_en;
+    reg         mem_mem_write_en;
+    reg         mem_is_load;
+    reg  [4:0]  mem_write_addr;
+    reg  [31:0] mem_alu_result;
+    reg  [31:0] mem_write_data;
+    reg  [31:0] mem_non_load_data;
+
+    reg         wb_reg_write_en;
+    reg  [4:0]  wb_write_addr;
+    reg  [31:0] wb_data_reg;
+
+    assign wb_data = wb_data_reg;
+
+    assign ex_halted  = id_ex_valid && raw_halted;
+    assign ex_is_csr  = id_ex_valid && raw_is_csr;
+    assign ex_is_mret = id_ex_valid && raw_is_mret;
+
+    // 1-Cycle Load-Use Hazard Detection (LW in MEM -> Dependent Instruction in ID/EX)
+    assign load_use_stall = id_ex_valid && !ex_halted &&
+                            mem_reg_write_en && mem_is_load && (mem_write_addr != 5'd0) &&
+                            ((mem_write_addr == ex_rs1) || (mem_write_addr == ex_rs2));
+
+    // Precise Interrupt Trap Gate
+    assign take_trap = irq_pending && id_ex_valid && !load_use_stall && !ex_halted && !ex_is_csr && !ex_is_mret;
+
+    wire ex_reg_write_en = id_ex_valid && raw_reg_write_en && !take_trap && !load_use_stall;
+    wire ex_mem_write_en = id_ex_valid && raw_mem_write_en && !take_trap && !load_use_stall;
+    wire ex_is_load      = id_ex_valid && (ex_wb_sel == 2'b01) && !take_trap && !load_use_stall;
+    wire ex_is_branch    = id_ex_valid && raw_is_branch && !take_trap && !load_use_stall;
+    wire ex_is_jal       = id_ex_valid && raw_is_jal    && !take_trap && !load_use_stall;
+    wire ex_is_jalr      = id_ex_valid && raw_is_jalr   && !take_trap && !load_use_stall;
 
     wire [31:0] ex_imm;
     rv32_imm_gen u_imm_gen (
@@ -149,11 +177,6 @@ module rv32_soc_top (
 
     wire [31:0] rf_data_1;
     wire [31:0] rf_data_2;
-    reg         wb_reg_write_en;
-    reg  [4:0]  wb_write_addr;
-    reg  [31:0] wb_data_reg;
-
-    assign wb_data = wb_data_reg;
 
     rv32_regfile u_regfile (
         .clk         (clk),
@@ -167,12 +190,20 @@ module rv32_soc_top (
         .read_data_2 (rf_data_2)
     );
 
-    // EX/WB Forwarding Unit
-    wire fwd_a_sel = wb_reg_write_en && (wb_write_addr != 5'd0) && (wb_write_addr == ex_rs1);
-    wire fwd_b_sel = wb_reg_write_en && (wb_write_addr != 5'd0) && (wb_write_addr == ex_rs2);
+    // Dual-Stage Forwarding Unit (MEM-to-EX has priority over WB-to-EX)
+    wire fwd_a_mem = mem_reg_write_en && !mem_is_load && (mem_write_addr != 5'd0) && (mem_write_addr == ex_rs1);
+    wire fwd_a_wb  = wb_reg_write_en  && (wb_write_addr != 5'd0)  && (wb_write_addr == ex_rs1);
 
-    wire [31:0] op_a_fwd = fwd_a_sel ? wb_data_reg : rf_data_1;
-    wire [31:0] op_b_fwd = fwd_b_sel ? wb_data_reg : rf_data_2;
+    wire fwd_b_mem = mem_reg_write_en && !mem_is_load && (mem_write_addr != 5'd0) && (mem_write_addr == ex_rs2);
+    wire fwd_b_wb  = wb_reg_write_en  && (wb_write_addr != 5'd0)  && (wb_write_addr == ex_rs2);
+
+    wire [31:0] op_a_fwd = fwd_a_mem ? mem_non_load_data :
+                           fwd_a_wb  ? wb_data_reg       :
+                                       rf_data_1;
+
+    wire [31:0] op_b_fwd = fwd_b_mem ? mem_non_load_data :
+                           fwd_b_wb  ? wb_data_reg       :
+                                       rf_data_2;
 
     wire [31:0] alu_in_a = ex_alu_a_sel ? id_ex_pc : op_a_fwd;
     wire [31:0] alu_in_b = ex_alu_b_sel ? ex_imm   : op_b_fwd;
@@ -187,7 +218,7 @@ module rv32_soc_top (
         .zero   ()
     );
 
-    // CSR Read & Update Logic
+    // CSR Read & Update Logic (EX Stage)
     reg [31:0] csr_read_data;
     always @(*) begin
         case (ex_csr_addr)
@@ -206,14 +237,66 @@ module rv32_soc_top (
                                 (ex_funct3[1:0] == 2'b10) ? (csr_read_data | csr_operand) :
                                                             (csr_read_data & ~csr_operand);
 
-    // Memory-Mapped I/O Decoder
-    wire        is_mmio_space   = (ex_alu_result[31:28] == 4'h1);
-    wire [7:0]  mmio_offset     = ex_alu_result[7:0];
-    wire        ram_write_en    = ex_mem_write_en && !is_mmio_space;
-    wire        uart_tx_start   = ex_mem_write_en && is_mmio_space && (mmio_offset == 8'h00);
-    wire        spi_tx_start    = ex_mem_write_en && is_mmio_space && (mmio_offset == 8'h10);
-    wire        timer_cmp_write = ex_mem_write_en && is_mmio_space && (mmio_offset == 8'h20);
-    wire        timer_cnt_write = ex_mem_write_en && is_mmio_space && (mmio_offset == 8'h24);
+    // Branch & Jump Resolution (EX Stage)
+    reg ex_branch_taken;
+    always @(*) begin
+        case (ex_funct3)
+            3'b000:  ex_branch_taken = (op_a_fwd == op_b_fwd);
+            3'b001:  ex_branch_taken = (op_a_fwd != op_b_fwd);
+            3'b100:  ex_branch_taken = ($signed(op_a_fwd) <  $signed(op_b_fwd));
+            3'b101:  ex_branch_taken = ($signed(op_a_fwd) >= $signed(op_b_fwd));
+            3'b110:  ex_branch_taken = (op_a_fwd <  op_b_fwd);
+            3'b111:  ex_branch_taken = (op_a_fwd >= op_b_fwd);
+            default: ex_branch_taken = 1'b0;
+        endcase
+    end
+
+    assign ex_pc_redirect = (ex_is_branch && ex_branch_taken) || ex_is_jal || ex_is_jalr;
+    assign ex_redirect_target = ex_is_jalr ? ((op_a_fwd + ex_imm) & 32'hFFFF_FFFE)
+                                           : (id_ex_pc + ex_imm);
+
+    wire [31:0] ex_pc_plus_4      = id_ex_pc + 32'd4;
+    wire [31:0] ex_non_load_data  = (ex_wb_sel == 2'b10) ? ex_pc_plus_4  :
+                                    (ex_wb_sel == 2'b11) ? csr_read_data :
+                                                           ex_alu_result;
+
+    // =========================================================================
+    // EX / MEM PIPELINE REGISTER
+    // =========================================================================
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            mem_reg_write_en  <= 1'b0;
+            mem_mem_write_en  <= 1'b0;
+            mem_is_load       <= 1'b0;
+            mem_write_addr    <= 5'd0;
+            mem_alu_result    <= 32'h0000_0000;
+            mem_write_data    <= 32'h0000_0000;
+            mem_non_load_data <= 32'h0000_0000;
+        end else if (!ex_halted) begin
+            mem_reg_write_en  <= ex_reg_write_en;
+            mem_mem_write_en  <= ex_mem_write_en;
+            mem_is_load       <= ex_is_load;
+            mem_write_addr    <= ex_write_addr;
+            mem_alu_result    <= ex_alu_result;
+            mem_write_data    <= op_b_fwd;
+            mem_non_load_data <= ex_non_load_data;
+        end else begin
+            mem_reg_write_en  <= 1'b0;
+            mem_mem_write_en  <= 1'b0;
+            mem_is_load       <= 1'b0;
+        end
+    end
+
+    // =========================================================================
+    // STAGE 3: MEMORY-MAPPED I/O BUS, DATA RAM, UART, SPI & TIMER (MEM)
+    // =========================================================================
+    wire        is_mmio_space   = (mem_alu_result[31:28] == 4'h1);
+    wire [7:0]  mmio_offset     = mem_alu_result[7:0];
+    wire        ram_write_en    = mem_mem_write_en && !is_mmio_space;
+    wire        uart_tx_start   = mem_mem_write_en && is_mmio_space && (mmio_offset == 8'h00);
+    wire        spi_tx_start    = mem_mem_write_en && is_mmio_space && (mmio_offset == 8'h10);
+    wire        timer_cmp_write = mem_mem_write_en && is_mmio_space && (mmio_offset == 8'h20);
+    wire        timer_cnt_write = mem_mem_write_en && is_mmio_space && (mmio_offset == 8'h24);
 
     // Sequential CSR, Trap, and Timer Updates
     always @(posedge clk) begin
@@ -228,25 +311,23 @@ module rv32_soc_top (
             timer_cnt    <= 32'd0;
             timer_cmp    <= 32'd0;
         end else begin
-            // Hardware Timer Counter
             if (timer_cnt_write)
-                timer_cnt <= op_b_fwd;
+                timer_cnt <= mem_write_data;
             else
                 timer_cnt <= timer_cnt + 32'd1;
 
             if (timer_cmp_write)
-                timer_cmp <= op_b_fwd;
+                timer_cmp <= mem_write_data;
 
-            // Trap Entry / MRET / CSR Write
             if (take_trap) begin
                 mepc         <= id_ex_pc;
                 mcause       <= (mie_meie && ext_irq) ? 32'h8000_000B : 32'h8000_0007;
                 mstatus_mpie <= mstatus_mie;
                 mstatus_mie  <= 1'b0;
-            end else if (ex_is_mret) begin
+            end else if (ex_is_mret && !load_use_stall) begin
                 mstatus_mie  <= mstatus_mpie;
                 mstatus_mpie <= 1'b1;
-            end else if (ex_is_csr) begin
+            end else if (ex_is_csr && !load_use_stall) begin
                 case (ex_csr_addr)
                     12'h300: begin
                         mstatus_mie  <= csr_write_val[3];
@@ -265,32 +346,13 @@ module rv32_soc_top (
         end
     end
 
-    // Branch & Jump Resolution
-    reg ex_branch_taken;
-    always @(*) begin
-        case (ex_funct3)
-            3'b000:  ex_branch_taken = (op_a_fwd == op_b_fwd);
-            3'b001:  ex_branch_taken = (op_a_fwd != op_b_fwd);
-            3'b100:  ex_branch_taken = ($signed(op_a_fwd) <  $signed(op_b_fwd));
-            3'b101:  ex_branch_taken = ($signed(op_a_fwd) >= $signed(op_b_fwd));
-            3'b110:  ex_branch_taken = (op_a_fwd <  op_b_fwd);
-            3'b111:  ex_branch_taken = (op_a_fwd >= op_b_fwd);
-            default: ex_branch_taken = 1'b0;
-        endcase
-    end
-
-    assign ex_pc_redirect = (ex_is_branch && ex_branch_taken) || ex_is_jal || ex_is_jalr;
-    assign ex_redirect_target = ex_is_jalr ? ((op_a_fwd + ex_imm) & 32'hFFFF_FFFE)
-                                           : (id_ex_pc + ex_imm);
-
-    // Data RAM & Peripherals
     wire [31:0] dmem_read_data;
     rv32_dmem u_dmem (
         .clk          (clk),
         .rst_n        (rst_n),
         .mem_write_en (ram_write_en),
-        .word_addr    (ex_alu_result[5:2]),
-        .write_data   (op_b_fwd),
+        .word_addr    (mem_alu_result[5:2]),
+        .write_data   (mem_write_data),
         .read_data    (dmem_read_data)
     );
 
@@ -298,7 +360,7 @@ module rv32_soc_top (
         .clk      (clk),
         .rst_n    (rst_n),
         .tx_start (uart_tx_start),
-        .tx_data  (op_b_fwd[7:0]),
+        .tx_data  (mem_write_data[7:0]),
         .tx       (uart_tx),
         .busy     (uart_busy)
     );
@@ -309,7 +371,7 @@ module rv32_soc_top (
         .clk      (clk),
         .rst_n    (rst_n),
         .tx_start (spi_tx_start),
-        .tx_data  (op_b_fwd[7:0]),
+        .tx_data  (mem_write_data[7:0]),
         .rx_data  (spi_rx_data),
         .busy     (spi_busy),
         .spi_sclk (spi_sclk),
@@ -334,26 +396,20 @@ module rv32_soc_top (
         end
     end
 
-    wire [31:0] ex_pc_plus_4   = id_ex_pc + 32'd4;
-    wire [31:0] ex_wb_mux_out  = (ex_wb_sel == 2'b01) ? mmio_read_data :
-                                 (ex_wb_sel == 2'b10) ? ex_pc_plus_4   :
-                                 (ex_wb_sel == 2'b11) ? csr_read_data  :
-                                                        ex_alu_result;
+    wire [31:0] mem_wb_mux_out = mem_is_load ? mmio_read_data : mem_non_load_data;
 
     // =========================================================================
-    // EX / WB PIPELINE REGISTER & STAGE 3: WRITE-BACK (WB)
+    // MEM / WB PIPELINE REGISTER & STAGE 4: WRITE-BACK (WB)
     // =========================================================================
     always @(posedge clk) begin
         if (!rst_n) begin
             wb_reg_write_en <= 1'b0;
             wb_write_addr   <= 5'd0;
             wb_data_reg     <= 32'h0000_0000;
-        end else if (!ex_halted) begin
-            wb_reg_write_en <= ex_reg_write_en;
-            wb_write_addr   <= ex_write_addr;
-            wb_data_reg     <= ex_wb_mux_out;
         end else begin
-            wb_reg_write_en <= 1'b0;
+            wb_reg_write_en <= mem_reg_write_en;
+            wb_write_addr   <= mem_write_addr;
+            wb_data_reg     <= mem_wb_mux_out;
         end
     end
 

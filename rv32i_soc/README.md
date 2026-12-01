@@ -1,6 +1,6 @@
-# 32-Bit RV32I RISC-V Microcontroller SoC (`rv32_soc_top`)
+# 4-Stage Pipelined 32-Bit RV32I Microcontroller SoC (`rv32_soc_top`)
 
-3-stage pipelined **RISC-V RV32I** processor (`IF` $\rightarrow$ `ID/EX` $\rightarrow$ `WB`) featuring standard binary instruction decoding (`LUI`, `AUIPC`, `JAL`, `JALR`, `BEQ`–`BGEU`, `LW`, `SW`, `ADDI`–`SRAI`, `ADD`–`AND`, `EBREAK`), hardwired `x0` forwarding gating, Machine-Mode CSR interrupt/trap handling (`mstatus`, `mie`, `mtvec`, `mepc`, `mcause`, `mip`, `MRET`), and memory-mapped **UART**, **SPI Master**, and **Timer** peripherals.
+4-stage pipelined **RISC-V RV32I** processor (`IF` $\rightarrow$ `ID/EX` $\rightarrow$ `MEM` $\rightarrow$ `WB`) featuring standard binary instruction decoding (`LUI`, `AUIPC`, `JAL`, `JALR`, `BEQ`–`BGEU`, `LW`, `SW`, `ADDI`–`SRAI`, `ADD`–`AND`, `EBREAK`), dual-stage `MEM`/`WB` data forwarding, automatic 1-cycle load-use hazard stalling, Machine-Mode CSR interrupt/trap handling (`mstatus`, `mie`, `mtvec`, `mepc`, `mcause`, `mip`, `MRET`), and memory-mapped **UART**, **SPI Master**, and **Timer** peripherals.
 
 ## Memory-Mapped I/O (MMIO) Address Map
 | Address (`addr[31:0]`) | Peripheral / Register | Access | Hardware Function |
@@ -12,4 +12,4 @@
 | `0x1000_0020` / `0x1000_0024` | **`TIMER_CMP` / `TIMER_CNT`** | `LW` / `SW` | Triggers Machine Timer Interrupt (`mcause = 0x8000_0007`) |
 
 ## Verification
-Verified in both behavioral RTL simulation (`rv32_soc_sim.out`) and CMOS standard-cell Gate-Level Simulation (`rv32_soc_gls.out`): executes full-duplex SPI command/response (`0x9F` $\rightarrow$ `0x3C`), services both a preemptive **Timer IRQ** (`'T'`) and an asynchronous **External IRQ** (`'E'`) via `mtvec`/`MRET`, and halts cleanly on `EBREAK` in `641` clock cycles.
+Verified in both behavioral RTL simulation (`rv32_soc_sim.out`) and CMOS standard-cell Gate-Level Simulation (`rv32_soc_gls.out`): executes full-duplex SPI command/response (`0x9F` $\rightarrow$ `0x3C`), services both a preemptive **Timer IRQ** (`'T'`) and an asynchronous **External IRQ** (`'E'`) via `mtvec`/`MRET`, verifies RAM read-back, and halts cleanly on `EBREAK` in `646` clock cycles.
