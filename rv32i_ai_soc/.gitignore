@@ -1,0 +1,6 @@
+runs/
+*.out
+*.vcd
+*_mapped.v
+*_sky130.v
+github_upload/
